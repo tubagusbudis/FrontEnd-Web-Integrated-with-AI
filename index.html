@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat Gemini AI</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  </head>
+  <body>
+    <div id="chat-container">
+      <h1>Chat dengan Gemini AI 🤖</h1>
+
+      <textarea
+        id="prompt-input"
+        placeholder="Tulis pertanyaan Anda di sini..."
+      ></textarea>
+
+      <button id="kirim-btn">Kirim</button>
+
+      <div id="loading">Sedang memproses... 🤖</div>
+
+      <h3>Jawaban:</h3>
+      <div id="jawaban-output">Jawaban akan muncul di sini...</div>
+    </div>
+
+    <script>
+      // Ambil elemen-elemen dari HTML
+      const promptInput = document.getElementById("prompt-input");
+      const kirimBtn = document.getElementById("kirim-btn");
+      const jawabanOutput = document.getElementById("jawaban-output");
+      const loadingDiv = document.getElementById("loading");
+
+      // URL backend Anda
+      const backendUrl = "http://localhost:3000/api/chat";
+
+      // Tambahkan event listener ke tombol "Kirim"
+      kirimBtn.addEventListener("click", async () => {
+        const prompt = promptInput.value;
+
+        if (!prompt) {
+          alert("Prompt tidak boleh kosong!");
+          return;
+        }
+
+        // Tampilkan loading & nonaktifkan tombol
+        loadingDiv.style.display = "block";
+        kirimBtn.disabled = true;
+        jawabanOutput.textContent = "Sedang menunggu jawaban...";
+
+        try {
+          // Kirim request ke backend
+          const response = await fetch(backendUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ prompt: prompt }),
+          });
+
+          if (!response.ok) {
+            // Jika server mengembalikan error (misal 500)
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          // Ambil data JSON dari respons
+          const data = await response.json();
+
+          // PERUBAHAN 2: Menggunakan innerHTML dan marked.parse()
+          // Ini yang menghilangkan tanda bintang (**) dan membuat teks rapi
+          jawabanOutput.innerHTML = marked.parse(data.jawaban);
+          
+        } catch (error) {
+          // Tangani jika ada error jaringan atau server
+          console.error("Error:", error);
+          jawabanOutput.textContent =
+            "Terjadi kesalahan saat mengambil jawaban. Coba lagi.\n\n" +
+            error.message;
+        } finally {
+          // Sembunyikan loading & aktifkan tombol kembali
+          loadingDiv.style.display = "none";
+          kirimBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
